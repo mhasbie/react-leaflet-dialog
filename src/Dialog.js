@@ -30,11 +30,25 @@ function generateId() {
 	return (Math.random() * 1e20).toString(36);
 }
 
+function getDefaultOptions() {
+	return {
+		size: [300, 300],
+		minSize: [100, 100],
+		maxSize: [350, 350],
+		anchor: [250, 250],
+		position: 'topleft',
+		initOpen: true
+	};
+}
+
 const Dialog = forwardRef(function Dialog(props, ref) {
 	const map = useMap();
 	const controlRef = useRef(null);
 	const rootRef = useRef(null);
 	const propsRef = useRef(props);
+	const pendingContentRef = useRef(null);
+	const scheduledContentRef = useRef(false);
+	const contentRevisionRef = useRef(0);
 	const idRef = useRef(props.id || generateId());
 	const containerIdRef = useRef(`dialog-contents-${idRef.current}`);
 	propsRef.current = props;
@@ -51,18 +65,22 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 		}
 	};
 
-	const renderContent = (content) => {
-		clearReactContent();
-		if (!controlRef.current) return;
+	const commitContent = (content, control, revision) => {
+		if (contentRevisionRef.current !== revision || controlRef.current !== control) return;
+		const wasHidden = control.getElement?.()?.style.visibility === 'hidden';
+		const setContent = (value) => {
+			control.setContent(value);
+			if (wasHidden) control.close();
+		};
 
 		if (typeof content === 'string') {
-			controlRef.current.setContent(
+			setContent(
 				`<div id="${containerIdRef.current}">${content}</div>`
 			);
 			return;
 		}
 
-		controlRef.current.setContent(
+		setContent(
 			`<div id="${containerIdRef.current}"></div>`
 		);
 		const container = document.getElementById(containerIdRef.current);
@@ -70,6 +88,38 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 			rootRef.current = createRoot(container);
 			rootRef.current.render(Children.only(content));
 		}
+	};
+
+	const renderContent = (content) => {
+		const control = controlRef.current;
+		if (!control) return;
+
+		const revision = ++contentRevisionRef.current;
+		if (rootRef.current) {
+			const root = rootRef.current;
+			rootRef.current = null;
+			pendingContentRef.current = { content, control, revision };
+			if (!scheduledContentRef.current) {
+				scheduledContentRef.current = true;
+				queueMicrotask(() => {
+					root.unmount();
+					scheduledContentRef.current = false;
+					const pending = pendingContentRef.current;
+					pendingContentRef.current = null;
+					if (pending) {
+						commitContent(pending.content, pending.control, pending.revision);
+					}
+				});
+			}
+			return;
+		}
+
+		if (scheduledContentRef.current) {
+			pendingContentRef.current = { content, control, revision };
+			return;
+		}
+
+		commitContent(content, control, revision);
 	};
 
 	const getControl = () => controlRef.current;
@@ -122,7 +172,10 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 	const optionKey = JSON.stringify(options);
 
 	useEffect(() => {
-		const control = L.control.dialog(options).setContent(
+		const control = L.control.dialog({
+			...getDefaultOptions(),
+			...options
+		}).setContent(
 			`<div id="${containerIdRef.current}"></div>`
 		);
 		controlRef.current = control;
@@ -138,6 +191,8 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 		});
 
 		return () => {
+			contentRevisionRef.current += 1;
+			pendingContentRef.current = null;
 			EVENT_BINDINGS.forEach(([eventName]) => {
 				map.off(eventName, handlers[eventName]);
 			});

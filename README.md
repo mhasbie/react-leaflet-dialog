@@ -37,6 +37,10 @@ Include font-awesome css to your project.
 <link href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
 ```
 
+## Testing
+
+Run the unit tests with `npm run test:unit`, or run the unit and browser tests with `npm run test:all`. The Playwright suite uses Chromium; install it locally with `npx playwright install chromium`.
+
 ## Usage example for `react-leaflet` **v4 and v5**
 
 ```javascript

@@ -13,7 +13,10 @@
 		"compile:lib": "babel src --out-dir lib",
 		"prepublishOnly": "npm run build",
 		"test": "jest",
-		"test:unit": "jest"
+		"test:unit": "jest",
+		"test:e2e:build": "webpack --config webpack.e2e.config.js",
+		"test:e2e": "playwright test",
+		"test:all": "npm run test:unit && npm run test:e2e"
 	},
 	"repository": {
 		"type": "git",
@@ -46,6 +49,7 @@
 		"@babel/plugin-transform-class-properties": "^8.1.5",
 		"@babel/preset-env": "^8.1.5",
 		"@babel/preset-react": "^8.1.5",
+		"@playwright/test": "^1.65.2",
 		"@testing-library/react": "^16.3.0",
 		"babel-jest": "^30.5.2",
 		"babel-loader": "^10.0.0",

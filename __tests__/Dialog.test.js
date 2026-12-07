@@ -1,5 +1,6 @@
 import React, { createRef } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import '@testing-library/react/dont-cleanup-after-each';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import L from 'leaflet';
 import Dialog from '../src/Dialog';
 
@@ -44,6 +45,7 @@ describe('Dialog', () => {
 				}
 				return this;
 			}),
+			getElement: jest.fn(() => ({ style: { visibility: '' } })),
 			addTo: jest.fn(function () { return this; }),
 			remove: jest.fn(function () { return this; }),
 			open: jest.fn(function () { return this; }),
@@ -64,22 +66,36 @@ describe('Dialog', () => {
 		L.control.dialog.mockReturnValue(control);
 	});
 
-	afterEach(() => {
+	afterEach(async () => {
+		await act(async () => {
+			cleanup();
+			await new Promise((resolve) => queueMicrotask(resolve));
+		});
 		document.body.innerHTML = '';
 		delete global.__leafletTestMap;
 	});
 
-	it('creates and removes the Leaflet dialog control', () => {
+	it('creates and removes the Leaflet dialog control and event handlers', () => {
 		const { unmount } = render(<Dialog />);
 
 		expect(L.control.dialog).toHaveBeenCalled();
+		expect(L.control.dialog).toHaveBeenCalledWith(expect.objectContaining({
+			size: [300, 300],
+			minSize: [100, 100],
+			maxSize: [350, 350],
+			anchor: [250, 250],
+			position: 'topleft',
+			initOpen: true
+		}));
 		expect(control.addTo).toHaveBeenCalledWith(map);
 
 		unmount();
 		expect(control.remove).toHaveBeenCalled();
+		expect(map.off.mock.calls.map(([eventName]) => eventName).sort())
+			.toEqual(map.on.mock.calls.map(([eventName]) => eventName).sort());
 	});
 
-	it('renders React node content and exposes imperative methods', () => {
+	it('renders React content and forwards imperative methods', () => {
 		const ref = createRef();
 		render(
 			<Dialog ref={ref} id="testDialog">
@@ -101,6 +117,28 @@ describe('Dialog', () => {
 		expect(control.close).toHaveBeenCalled();
 		expect(control.setLocation).toHaveBeenCalledWith([10, 20]);
 		expect(control.setSize).toHaveBeenCalledWith([200, 150]);
+
+		act(() => {
+			ref.current.destroy();
+			ref.current.lock();
+			ref.current.unlock();
+			ref.current.freeze();
+			ref.current.unfreeze();
+			ref.current.hideClose();
+			ref.current.showClose();
+			ref.current.hideResize();
+			ref.current.showResize();
+		});
+
+		expect(control.destroy).toHaveBeenCalled();
+		expect(control.lock).toHaveBeenCalled();
+		expect(control.unlock).toHaveBeenCalled();
+		expect(control.freeze).toHaveBeenCalled();
+		expect(control.unfreeze).toHaveBeenCalled();
+		expect(control.hideClose).toHaveBeenCalled();
+		expect(control.showClose).toHaveBeenCalled();
+		expect(control.hideResize).toHaveBeenCalled();
+		expect(control.showResize).toHaveBeenCalled();
 	});
 
 	it('renders string content through setContent', () => {
@@ -116,17 +154,126 @@ describe('Dialog', () => {
 		);
 	});
 
-	it('registers and propagates dialog events', () => {
-		const onOpened = jest.fn();
-		render(<Dialog onOpened={onOpened} />);
+	it('updates React content and removes it when children are cleared', async () => {
+		const { rerender } = render(
+			<Dialog><div>First content</div></Dialog>
+		);
 
-		expect(map.on).toHaveBeenCalledWith('dialog:opened', expect.any(Function));
+		expect(screen.getByText('First content')).toBeTruthy();
+
+		rerender(<Dialog><div>Updated content</div></Dialog>);
+		await waitFor(() => {
+			expect(screen.queryByText('First content')).toBeNull();
+			expect(screen.getByText('Updated content')).toBeTruthy();
+		});
+
+		rerender(<Dialog>Plain text content</Dialog>);
+		await waitFor(() => {
+			expect(screen.getByText('Plain text content')).toBeTruthy();
+		});
+
+		rerender(<Dialog />);
+		await waitFor(() => {
+			expect(screen.queryByText('Plain text content')).toBeNull();
+		});
+	});
+
+	it('keeps the dialog closed when React content updates', async () => {
+		const { rerender } = render(<Dialog><div>Before update</div></Dialog>);
+		control.getElement.mockReturnValue({ style: { visibility: 'hidden' } });
+		control.close.mockClear();
+
+		rerender(<Dialog><div>After update</div></Dialog>);
+		await waitFor(() => {
+			expect(screen.getByText('After update')).toBeTruthy();
+		});
+
+		expect(control.close).toHaveBeenCalledTimes(1);
+	});
+
+	it('recreates the Leaflet control when options change', () => {
+		const { rerender } = render(<Dialog position="topleft" />);
+		rerender(<Dialog position="bottomright" />);
+
+		expect(L.control.dialog).toHaveBeenNthCalledWith(1, expect.objectContaining({
+			anchor: [250, 250],
+			position: 'topleft'
+		}));
+		expect(L.control.dialog).toHaveBeenNthCalledWith(2, expect.objectContaining({
+			anchor: [250, 250],
+			position: 'bottomright'
+		}));
+		expect(control.remove).toHaveBeenCalledTimes(1);
+	});
+
+	it('uses updated event callbacks without recreating the control', () => {
+		const firstOnOpened = jest.fn();
+		const secondOnOpened = jest.fn();
+		const { rerender } = render(<Dialog onOpened={firstOnOpened} />);
 		const openedHandler = map.on.mock.calls.find(
 			([eventName]) => eventName === 'dialog:opened'
-	)[1];
+		)[1];
+
+		rerender(<Dialog onOpened={secondOnOpened} />);
 
 		const event = { type: 'dialog:opened' };
 		openedHandler(event);
-		expect(onOpened).toHaveBeenCalledWith(event);
+		expect(firstOnOpened).not.toHaveBeenCalled();
+		expect(secondOnOpened).toHaveBeenCalledWith(event);
+		expect(L.control.dialog).toHaveBeenCalledTimes(1);
 	});
+
+	it('forwards every supported dialog event to its matching callback', () => {
+		const bindings = [
+			['dialog:opened', 'onOpened'],
+			['dialog:closed', 'onClosed'],
+			['dialog:destroyed', 'onDestroyed'],
+			['dialog:locked', 'onLocked'],
+			['dialog:unlocked', 'onUnlocked'],
+			['dialog:frozen', 'onFrozen'],
+			['dialog:unfrozen', 'onUnfrozen'],
+			['dialog:updated', 'onUpdated'],
+			['dialog:resizestart', 'onResizeStart'],
+			['dialog:resizing', 'onResizing'],
+			['dialog:resizeend', 'onResizeEnd'],
+			['dialog:movestart', 'onMoveStart'],
+			['dialog:moving', 'onMoving'],
+			['dialog:moveend', 'onMoveEnd'],
+			['dialog:closehidden', 'onCloseHidden'],
+			['dialog:closeshown', 'onCloseShown'],
+			['dialog:resizehidden', 'onResizeHidden'],
+			['dialog:resizeshown', 'onResizeShown']
+		];
+		const props = Object.fromEntries(
+			bindings.map(([, propName]) => [propName, jest.fn()])
+		);
+
+		render(<Dialog {...props} />);
+
+		bindings.forEach(([eventName, propName]) => {
+			const handler = map.on.mock.calls.find(
+				([registeredEvent]) => registeredEvent === eventName
+			)[1];
+			const event = { type: eventName };
+
+			expect(handler).toEqual(expect.any(Function));
+			act(() => handler(event));
+			expect(props[propName]).toHaveBeenCalledWith(event);
+		});
+	});
+
+	it('defers React content cleanup until control teardown completes', async () => {
+		const { unmount } = render(<Dialog><div>Unmounted content</div></Dialog>);
+
+		expect(screen.getByText('Unmounted content')).toBeTruthy();
+
+		await act(async () => {
+			unmount();
+			await new Promise((resolve) => queueMicrotask(resolve));
+		});
+
+		expect(screen.queryByText('Unmounted content')).toBeNull();
+		expect(control.remove).toHaveBeenCalled();
+	});
+
 });
