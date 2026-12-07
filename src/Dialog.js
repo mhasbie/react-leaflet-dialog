@@ -1,4 +1,4 @@
-import React, { Children, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -156,7 +156,7 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 		return null;
 	}
 
-	return createPortal(Children.only(renderedContent), contentContainer);
+	return createPortal(renderedContent, contentContainer);
 });
 
 export default Dialog;

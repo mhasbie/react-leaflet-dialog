@@ -92,6 +92,26 @@ describe('Dialog', () => {
 			.toEqual(map.on.mock.calls.map(([eventName]) => eventName).sort());
 	});
 
+	it('renders empty and multiple children without a single-child invariant', async () => {
+		const { rerender } = render(
+			<Dialog ref={createRef()} id="dialog1" />
+		);
+
+		expect(L.control.dialog).toHaveBeenCalled();
+
+		rerender(
+			<Dialog>
+				<div>First child</div>
+				<div>Second child</div>
+			</Dialog>
+		);
+
+		await waitFor(() => {
+			expect(screen.getByText('First child')).toBeTruthy();
+			expect(screen.getByText('Second child')).toBeTruthy();
+		});
+	});
+
 	it('renders React content and forwards imperative methods', () => {
 		const ref = createRef();
 		render(
