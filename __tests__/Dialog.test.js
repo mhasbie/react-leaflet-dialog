@@ -1,4 +1,4 @@
-import React, { createRef } from 'react';
+import React, { createContext, createRef } from 'react';
 import '@testing-library/react/dont-cleanup-after-each';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import L from 'leaflet';
@@ -19,8 +19,11 @@ jest.mock('leaflet', () => ({
 describe('Dialog', () => {
 	let control;
 	let map;
+	let contentHost;
 
 	beforeEach(() => {
+		contentHost = document.createElement('div');
+		document.body.appendChild(contentHost);
 		map = {
 			on: jest.fn(),
 			off: jest.fn()
@@ -29,19 +32,13 @@ describe('Dialog', () => {
 
 		control = {
 			setContent: jest.fn(function (content) {
-				const match = typeof content === 'string'
-					? content.match(/id="([^"]+)"/)
-					: null;
-				if (match) {
-					let container = document.getElementById(match[1]);
-					if (!container) {
-						container = document.createElement('div');
-						container.id = match[1];
+				if (typeof content === 'string') {
+					contentHost.innerHTML = content;
+				} else {
+					while (contentHost.firstChild) {
+						contentHost.removeChild(contentHost.firstChild);
 					}
-					container.innerHTML = content
-						.replace(/^<div[^>]*>/, '')
-						.replace(/<\/div>$/, '');
-					document.body.appendChild(container);
+					contentHost.appendChild(content);
 				}
 				return this;
 			}),
@@ -139,6 +136,22 @@ describe('Dialog', () => {
 		expect(control.showClose).toHaveBeenCalled();
 		expect(control.hideResize).toHaveBeenCalled();
 		expect(control.showResize).toHaveBeenCalled();
+	});
+
+	it('preserves React context for dialog children', () => {
+		const DialogContext = createContext('default context');
+
+		render(
+			<DialogContext.Provider value="provided context">
+				<Dialog>
+					<DialogContext.Consumer>
+						{(value) => <div>{value}</div>}
+					</DialogContext.Consumer>
+				</Dialog>
+			</DialogContext.Provider>
+		);
+
+		expect(screen.getByText('provided context')).toBeTruthy();
 	});
 
 	it('renders string content through setContent', () => {

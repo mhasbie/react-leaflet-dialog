@@ -1,5 +1,5 @@
-import React, { Children, forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { createRoot } from 'react-dom/client';
+import React, { Children, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet-dialog';
@@ -44,83 +44,14 @@ function getDefaultOptions() {
 const Dialog = forwardRef(function Dialog(props, ref) {
 	const map = useMap();
 	const controlRef = useRef(null);
-	const rootRef = useRef(null);
 	const propsRef = useRef(props);
-	const pendingContentRef = useRef(null);
-	const scheduledContentRef = useRef(false);
-	const contentRevisionRef = useRef(0);
 	const idRef = useRef(props.id || generateId());
 	const containerIdRef = useRef(`dialog-contents-${idRef.current}`);
+	const [contentContainer, setContentContainer] = useState(null);
+	const [renderedContent, setRenderedContent] = useState(props.children);
 	propsRef.current = props;
 
-	const clearReactContent = (deferUnmount = false) => {
-		if (rootRef.current) {
-			const root = rootRef.current;
-			if (deferUnmount) {
-				queueMicrotask(() => root.unmount());
-			} else {
-				root.unmount();
-			}
-			rootRef.current = null;
-		}
-	};
-
-	const commitContent = (content, control, revision) => {
-		if (contentRevisionRef.current !== revision || controlRef.current !== control) return;
-		const wasHidden = control.getElement?.()?.style.visibility === 'hidden';
-		const setContent = (value) => {
-			control.setContent(value);
-			if (wasHidden) control.close();
-		};
-
-		if (typeof content === 'string') {
-			setContent(
-				`<div id="${containerIdRef.current}">${content}</div>`
-			);
-			return;
-		}
-
-		setContent(
-			`<div id="${containerIdRef.current}"></div>`
-		);
-		const container = document.getElementById(containerIdRef.current);
-		if (container && content != null) {
-			rootRef.current = createRoot(container);
-			rootRef.current.render(Children.only(content));
-		}
-	};
-
-	const renderContent = (content) => {
-		const control = controlRef.current;
-		if (!control) return;
-
-		const revision = ++contentRevisionRef.current;
-		if (rootRef.current) {
-			const root = rootRef.current;
-			rootRef.current = null;
-			pendingContentRef.current = { content, control, revision };
-			if (!scheduledContentRef.current) {
-				scheduledContentRef.current = true;
-				queueMicrotask(() => {
-					root.unmount();
-					scheduledContentRef.current = false;
-					const pending = pendingContentRef.current;
-					pendingContentRef.current = null;
-					if (pending) {
-						commitContent(pending.content, pending.control, pending.revision);
-					}
-				});
-			}
-			return;
-		}
-
-		if (scheduledContentRef.current) {
-			pendingContentRef.current = { content, control, revision };
-			return;
-		}
-
-		commitContent(content, control, revision);
-	};
+	const renderContent = (content) => setRenderedContent(content);
 
 	const getControl = () => controlRef.current;
 
@@ -175,11 +106,13 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 		const control = L.control.dialog({
 			...getDefaultOptions(),
 			...options
-		}).setContent(
-			`<div id="${containerIdRef.current}"></div>`
-		);
+		});
+		const container = document.createElement('div');
+		container.id = containerIdRef.current;
+		control.setContent(container);
 		controlRef.current = control;
 		control.addTo(map);
+		setContentContainer(container);
 
 		const handlers = {};
 		EVENT_BINDINGS.forEach(([eventName, propName]) => {
@@ -191,12 +124,9 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 		});
 
 		return () => {
-			contentRevisionRef.current += 1;
-			pendingContentRef.current = null;
 			EVENT_BINDINGS.forEach(([eventName]) => {
 				map.off(eventName, handlers[eventName]);
 			});
-			clearReactContent(true);
 			control.remove();
 			controlRef.current = null;
 		};
@@ -205,11 +135,28 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 	}, [map, optionKey]);
 
 	useEffect(() => {
-		renderContent(children);
+		setRenderedContent(children);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [children]);
 
-	return null;
+	useEffect(() => {
+		const control = controlRef.current;
+		if (!control || !contentContainer) return;
+
+		const wasHidden = control.getElement?.()?.style.visibility === 'hidden';
+		control.setContent(
+			typeof renderedContent === 'string'
+				? `<div id="${containerIdRef.current}">${renderedContent}</div>`
+				: contentContainer
+		);
+		if (wasHidden) control.close();
+	}, [contentContainer, renderedContent]);
+
+	if (!contentContainer || renderedContent == null || typeof renderedContent === 'string') {
+		return null;
+	}
+
+	return createPortal(Children.only(renderedContent), contentContainer);
 });
 
 export default Dialog;

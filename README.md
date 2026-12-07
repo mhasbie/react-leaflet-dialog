@@ -66,6 +66,8 @@ function Example() {
 }
 ```
 
+Dialog children retain access to React context provided by components surrounding `Dialog`.
+
 ## Options
 
 Any props passed to Dialog are passed down to Leaflet.Dialog.
