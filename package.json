@@ -52,7 +52,7 @@
 		"css-loader": "^7.1.2",
 		"font-awesome": "^4.7.0",
 		"identity-obj-proxy": "^3.0.0",
-		"jest": "^30.5.2",
+		"jest": "30.4.2",
 		"jest-environment-jsdom": "^30.5.2",
 		"leaflet": "^1.9.4",
 		"react": "^19.2.3",
@@ -66,6 +66,8 @@
 		"leaflet-dialog": "^1.0.5"
 	},
 	"overrides": {
+		"glob": "^14.0.8",
+		"minimatch": "^11.0.10",
 		"babel-plugin-istanbul": {
 			"test-exclude": "^8.0.0"
 		},
