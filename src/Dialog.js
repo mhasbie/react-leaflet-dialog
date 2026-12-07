@@ -1,172 +1,160 @@
-import { Children } from 'react';
-import { render } from 'react-dom';
-import { MapControl } from 'react-leaflet';
+import React, { Children, forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet-dialog';
 import 'leaflet-dialog/Leaflet.Dialog.css';
 
-export default class Dialog extends MapControl {
-	createLeafletElement(props) {
-		this._id = props.id || this._generateId();
-		this._containerId = `dialog-contents-${this._id}`;
-		return L.control.dialog(props).setContent(`<div id="${this._containerId}"></div>`);
-	}
+const EVENT_BINDINGS = [
+	['dialog:opened', 'onOpened'],
+	['dialog:closed', 'onClosed'],
+	['dialog:destroyed', 'onDestroyed'],
+	['dialog:locked', 'onLocked'],
+	['dialog:unlocked', 'onUnlocked'],
+	['dialog:frozen', 'onFrozen'],
+	['dialog:unfrozen', 'onUnfrozen'],
+	['dialog:updated', 'onUpdated'],
+	['dialog:resizestart', 'onResizeStart'],
+	['dialog:resizing', 'onResizing'],
+	['dialog:resizeend', 'onResizeEnd'],
+	['dialog:movestart', 'onMoveStart'],
+	['dialog:moving', 'onMoving'],
+	['dialog:moveend', 'onMoveEnd'],
+	['dialog:closehidden', 'onCloseHidden'],
+	['dialog:closeshown', 'onCloseShown'],
+	['dialog:resizehidden', 'onResizeHidden'],
+	['dialog:resizeshown', 'onResizeShown']
+];
 
-	componentDidMount() {
-		super.componentDidMount();
-		const { map } = this.props.leaflet || this.context;
-		const {
-			onOpened,
-			onClosed,
-			onDestroyed,
-			onLocked,
-			onUnlocked,
-			onFrozen,
-			onUnfrozen,
-			onUpdated,
-			onResizeStart,
-			onResizing,
-			onResizeEnd,
-			onMoveStart,
-			onMoving,
-			onMoveEnd,
-			onCloseHidden,
-			onCloseShown,
-			onResizeHidden,
-			onResizeShown,
-			children
-		} = this.props;
-		this.leafletElement.addTo(map);
-		this._renderContent(children);
-		map.on('dialog:opened', (e) => {
-				this._propagateEvent(onOpened, e);
-			})
-			.on('dialog:closed', (e) => {
-				this._propagateEvent(onClosed, e);
-			})
-			.on('dialog:destroyed', (e) => {
-				this._propagateEvent(onDestroyed, e);
-			})
-			.on('dialog:locked', (e) => {
-				this._propagateEvent(onLocked, e);
-			})
-			.on('dialog:unlocked', (e) => {
-				this._propagateEvent(onUnlocked, e);
-			})
-			.on('dialog:frozen', (e) => {
-				this._propagateEvent(onFrozen, e);
-			})
-			.on('dialog:unfrozen', (e) => {
-				this._propagateEvent(onUnfrozen, e);
-			})
-			.on('dialog:updated', (e) => {
-				this._propagateEvent(onUpdated, e);
-			})
-			.on('dialog:resizestart', (e) => {
-				this._propagateEvent(onResizeStart, e);
-			})
-			.on('dialog:resizing', (e) => {
-				this._propagateEvent(onResizing, e);
-			})
-			.on('dialog:resizeend', (e) => {
-				this._propagateEvent(onResizeEnd, e);
-			})
-			.on('dialog:movestart', (e) => {
-				this._propagateEvent(onMoveStart, e);
-			})
-			.on('dialog:moving', (e) => {
-				this._propagateEvent(onMoving, e);
-			})
-			.on('dialog:moveend', (e) => {
-				this._propagateEvent(onMoveEnd, e);
-			})
-			.on('dialog:closehidden', (e) => {
-				this._propagateEvent(onCloseHidden, e);
-			})
-			.on('dialog:closeshown', (e) => {
-				this._propagateEvent(onCloseShown, e);
-			})
-			.on('dialog:resizehidden', (e) => {
-				this._propagateEvent(onResizeHidden, e);
-			})
-			.on('dialog:resizeshown', (e) => {
-				this._propagateEvent(onResizeShown, e);
-			});
-	}
-
-	close() {
-		this.leafletElement.close();
-	}
-
-	open() {
-		this.leafletElement.open();
-	}
-
-	destroy() {
-		this.leafletElement.destroy();
-	}
-
-	setContent(content) {
-		this._renderContent(content);
-	}
-
-	setLocation(anchor) {
-		this.leafletElement.setLocation(anchor);
-	}
-
-	setSize(size) {
-		this.leafletElement.setSize(size);
-	}
-
-	lock() {
-		this.leafletElement.lock();
-	}
-
-	unlock() {
-		this.leafletElement.unlock();
-	}
-
-	freeze() {
-		this.leafletElement.freeze();
-	}
-
-	unfreeze() {
-		this.leafletElement.unfreeze();
-	}
-
-	hideClose() {
-		this.leafletElement.hideClose();
-	}
-
-	showClose() {
-		this.leafletElement.showClose();
-	}
-
-	hideResize() {
-		this.leafletElement.hideResize();
-	}
-
-	showResize() {
-		this.leafletElement.showResize();
-	}
-
-	_renderContent(content) {
-		if (typeof content === 'string') {
-			this.leafletElement.setContent(`<div id="${this._containerId}">${content}</div>`);
-		} else {
-			render(
-				Children.only(content),
-				document.getElementById(this._containerId)
-			);
-		}
-	}
-
-	_propagateEvent(eventHandler, event) {
-		if (typeof eventHandler !== 'function') return;
-		eventHandler(event);
-	}
-
-	_generateId() {
-		return (Math.random() * 1e20).toString(36);
-	}
+function generateId() {
+	return (Math.random() * 1e20).toString(36);
 }
+
+const Dialog = forwardRef(function Dialog(props, ref) {
+	const map = useMap();
+	const controlRef = useRef(null);
+	const rootRef = useRef(null);
+	const propsRef = useRef(props);
+	const idRef = useRef(props.id || generateId());
+	const containerIdRef = useRef(`dialog-contents-${idRef.current}`);
+	propsRef.current = props;
+
+	const clearReactContent = (deferUnmount = false) => {
+		if (rootRef.current) {
+			const root = rootRef.current;
+			if (deferUnmount) {
+				queueMicrotask(() => root.unmount());
+			} else {
+				root.unmount();
+			}
+			rootRef.current = null;
+		}
+	};
+
+	const renderContent = (content) => {
+		clearReactContent();
+		if (!controlRef.current) return;
+
+		if (typeof content === 'string') {
+			controlRef.current.setContent(
+				`<div id="${containerIdRef.current}">${content}</div>`
+			);
+			return;
+		}
+
+		controlRef.current.setContent(
+			`<div id="${containerIdRef.current}"></div>`
+		);
+		const container = document.getElementById(containerIdRef.current);
+		if (container && content != null) {
+			rootRef.current = createRoot(container);
+			rootRef.current.render(Children.only(content));
+		}
+	};
+
+	const getControl = () => controlRef.current;
+
+	useImperativeHandle(ref, () => ({
+		open: () => getControl()?.open(),
+		close: () => getControl()?.close(),
+		destroy: () => getControl()?.destroy(),
+		setContent: renderContent,
+		setLocation: (anchor) => getControl()?.setLocation(anchor),
+		setSize: (size) => getControl()?.setSize(size),
+		lock: () => getControl()?.lock(),
+		unlock: () => getControl()?.unlock(),
+		freeze: () => getControl()?.freeze(),
+		unfreeze: () => getControl()?.unfreeze(),
+		hideClose: () => getControl()?.hideClose(),
+		showClose: () => getControl()?.showClose(),
+		hideResize: () => getControl()?.hideResize(),
+		showResize: () => getControl()?.showResize(),
+		get leafletElement() {
+			return getControl();
+		}
+	}), []);
+
+	const {
+		id,
+		children,
+		onOpened,
+		onClosed,
+		onDestroyed,
+		onLocked,
+		onUnlocked,
+		onFrozen,
+		onUnfrozen,
+		onUpdated,
+		onResizeStart,
+		onResizing,
+		onResizeEnd,
+		onMoveStart,
+		onMoving,
+		onMoveEnd,
+		onCloseHidden,
+		onCloseShown,
+		onResizeHidden,
+		onResizeShown,
+		...options
+	} = props;
+
+	delete options.leaflet;
+	const optionKey = JSON.stringify(options);
+
+	useEffect(() => {
+		const control = L.control.dialog(options).setContent(
+			`<div id="${containerIdRef.current}"></div>`
+		);
+		controlRef.current = control;
+		control.addTo(map);
+
+		const handlers = {};
+		EVENT_BINDINGS.forEach(([eventName, propName]) => {
+			handlers[eventName] = (event) => {
+				const handler = propsRef.current[propName];
+				if (typeof handler === 'function') handler(event);
+			};
+			map.on(eventName, handlers[eventName]);
+		});
+
+		return () => {
+			EVENT_BINDINGS.forEach(([eventName]) => {
+				map.off(eventName, handlers[eventName]);
+			});
+			clearReactContent(true);
+			control.remove();
+			controlRef.current = null;
+		};
+		// Recreate only when Leaflet dialog options change.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [map, optionKey]);
+
+	useEffect(() => {
+		renderContent(children);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [children]);
+
+	return null;
+});
+
+export default Dialog;

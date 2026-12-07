@@ -14,7 +14,7 @@ React wrapper of [Leaflet.Dialog](https://github.com/NBTSolutions/Leaflet.Dialog
 
 A dialog modal window that is resizable and positionable on the map.
 
-*Tested with Leaflet 1.4.0 and React-Leaflet 1.9.1, React-Leaflet 2.2.0*
+Compatible with React-Leaflet v4 and v5. React 18 and 19 are supported.
 
 
 ## Demos
@@ -40,46 +40,29 @@ Include font-awesome css to your project.
 <link href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
 ```
 
-## Usage example for `react-leaflet` **v1**
-
+## Usage example for `react-leaflet` **v4 and v5**
 
 ```javascript
-import { Map, TileLayer } from 'react-leaflet';
+import { useRef } from 'react';
+import { MapContainer, TileLayer } from 'react-leaflet';
 import Dialog from 'react-leaflet-dialog';
-		
-<Map center={[101.483459, 2.938926]} zoom={12}>
-  <TileLayer
-    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-    attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
-  />
 
-  <Dialog ref={(ref) => { this.dialog = ref; }} id="dialog1">
-	<div>Dialog content.</div>
-  </Dialog>
-</Map>
-```
+function Example() {
+  const dialogRef = useRef();
 
+  return (
+    <MapContainer center={[2.938926, 101.483459]} zoom={12}>
+      <TileLayer
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
+      />
 
-## Usage example for `react-leaflet` **v2**
-
-
-```javascript
-import { Map, TileLayer, withLeaflet } from 'react-leaflet';
-import DialogDefault from 'react-leaflet-dialog';
-
-// wrap `Dialog` component with `withLeaflet` HOC
-const Dialog = withLeaflet(DialogDefault);
-		
-<Map center={[101.483459, 2.938926]} zoom={12}>
-  <TileLayer
-    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-    attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
-  />
-
-  <Dialog ref={(ref) => { this.dialog = ref; }} id="dialog1">
-	<div>Dialog content.</div>
-  </Dialog>
-</Map>
+      <Dialog ref={dialogRef} id="dialog1">
+        <div>Dialog content.</div>
+      </Dialog>
+    </MapContainer>
+  );
+}
 ```
 
 ## Options
@@ -140,14 +123,14 @@ updateDialogContent() {
 
 render() {
   return (
-	<Map center={[101.483459, 2.938926]} zoom={12}>
+	<MapContainer center={[2.938926, 101.483459]} zoom={12}>
 	  <TileLayer
 		url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
 		attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
 	  />
 
 	  <Dialog ref={(ref) => { this.dialog = ref; }} id="dialog1" />
-	</Map>
+	</MapContainer>
   );
 }
 
