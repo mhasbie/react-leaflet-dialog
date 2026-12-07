@@ -19,6 +19,7 @@
 		"type": "git",
 		"url": "git+https://github.com/mhasbie/react-leaflet-dialog.git"
 	},
+	"homepage": "https://mhasbie.github.io/react-leaflet-dialog/",
 	"keywords": [
 		"react",
 		"leaflet",
