@@ -1,6 +1,10 @@
 react-leaflet-dialog Changelog
 =========================
 
+## 3.0.1
+
+* Prevent the GitHub Pages demo event log from triggering a repeated dialog update loop
+
 ## 3.0.0
 
 * Add React 18/19 and React-Leaflet v4/v5 compatibility
