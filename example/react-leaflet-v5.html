@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>react-leaflet-dialog Example for React-Leaflet v5</title>
+		<meta name="description" content="https://github.com/mhasbie/react-leaflet-dialog">
+
+		<script type="importmap">
+		{
+			"imports": {
+				"react": "https://esm.sh/react@19.2.3",
+				"react-dom/client": "https://esm.sh/react-dom@19.2.3/client?external=react",
+				"react-leaflet": "https://esm.sh/react-leaflet@5.0.0?external=react,react-dom,leaflet",
+				"@react-leaflet/core": "https://esm.sh/@react-leaflet/core@3.0.0?external=react,react-dom,leaflet",
+				"leaflet": "https://esm.sh/leaflet@1.9.4",
+				"react-leaflet-dialog": "https://esm.sh/react-leaflet-dialog@3.0.0/?external=react,react-dom,react-leaflet,leaflet"
+			}
+		}
+		</script>
+
+		<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" rel="stylesheet">
+		<link href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+		<style>
+			body {
+				font-family: Arial, Helvetica, sans-serif;
+				margin: 1rem;
+			}
+
+			.leaflet-container {
+				width: 100%;
+				height: calc(100vh - 8rem);
+				min-height: 360px;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="container"></div>
+
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.28.4/babel.min.js"></script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet-src.js"></script>
+		<script type="text/babel" data-type="module" data-presets="react">
+			import React, { useRef, useState } from 'react';
+			import { createRoot } from 'react-dom/client';
+			import { MapContainer, TileLayer } from 'react-leaflet';
+			import Dialog from 'react-leaflet-dialog';
+
+			function DialogExample() {
+				const dialogRef = useRef(null);
+				const [destroyed, setDestroyed] = useState(false);
+
+				return (
+					<div>
+						<h3>react-leaflet-dialog</h3>
+						<p>
+							<button onClick={() => dialogRef.current?.open()} disabled={destroyed}>Open dialog</button>
+							{' '}
+							<button onClick={() => dialogRef.current?.close()} disabled={destroyed}>Close dialog</button>
+							{' '}
+							<button onClick={() => dialogRef.current?.destroy()} disabled={destroyed}>Destroy dialog</button>
+						</p>
+						<MapContainer center={[2.938926, 101.483459]} zoom={12}>
+							<TileLayer
+								attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+								url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+							/>
+							<Dialog
+								ref={dialogRef}
+								id="dialog1"
+								onDestroyed={() => setDestroyed(true)}
+							>
+								<div>
+									<h4>Dialog content</h4>
+									<p>This React content is rendered inside the Leaflet dialog.</p>
+								</div>
+							</Dialog>
+						</MapContainer>
+					</div>
+				);
+			}
+
+			createRoot(document.getElementById('container')).render(<DialogExample />);
+		</script>
+	</body>
+</html>

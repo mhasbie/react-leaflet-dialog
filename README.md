@@ -2,9 +2,6 @@
 
 [![version](https://img.shields.io/npm/v/react-leaflet-dialog.svg?style=plastic)](http://npm.im/react-leaflet-dialog)
 [![react-leaflet compatibility](https://img.shields.io/npm/dependency-version/react-leaflet-dialog/peer/react-leaflet.svg?style=plastic)](https://github.com/mhasbie/react-leaflet-dialog)
-[![travis build](https://img.shields.io/travis/mhasbie/react-leaflet-dialog.svg?style=plastic)](https://travis-ci.org/mhasbie/react-leaflet-dialog)
-[![dependencies](https://img.shields.io/david/mhasbie/react-leaflet-dialog.svg?style=plastic)](https://david-dm.org/mhasbie/react-leaflet-dialog)
-[![peer dependencies](https://img.shields.io/david/peer/mhasbie/react-leaflet-dialog.svg?style=plastic)](https://david-dm.org/mhasbie/react-leaflet-dialog?type=peer)
 [![issues](https://img.shields.io/github/issues/mhasbie/react-leaflet-dialog.svg?style=plastic)](https://github.com/mhasbie/react-leaflet-dialog/issues)
 [![downloads](https://img.shields.io/npm/dt/react-leaflet-dialog.svg?style=plastic)](http://npm-stat.com/charts.html?package=react-leaflet-dialog&from=2018-01-01)
 [![MIT License](https://img.shields.io/npm/l/react-leaflet-dialog.svg?style=plastic)](http://opensource.org/licenses/MIT)
@@ -14,15 +11,17 @@ React wrapper of [Leaflet.Dialog](https://github.com/NBTSolutions/Leaflet.Dialog
 
 A dialog modal window that is resizable and positionable on the map.
 
-*Tested with Leaflet 1.4.0 and React-Leaflet 1.9.1, React-Leaflet 2.2.0*
+Compatible with React-Leaflet v4 and v5. React 18 and 19 are supported.
 
 
 ## Demos
 
 | Version	| Demo	|
 | ---		| ---	|
-| react-leaflet@1.9.1 | [`CodePen`](https://codepen.io/m_hasbie/full/omePOP/) |
+| react-leaflet@5.x | [GitHub Pages](https://mhasbie.github.io/react-leaflet-dialog/) and [CodePen](https://codepen.io/m_hasbie/pen/NPjJYgQ) |
+
 | react-leaflet@2.x | [`CodePen`](https://codepen.io/m_hasbie/full/gqxBKr/) |
+| react-leaflet@1.9.1 | [`CodePen`](https://codepen.io/m_hasbie/full/omePOP/) |
 
 
 
@@ -40,47 +39,36 @@ Include font-awesome css to your project.
 <link href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
 ```
 
-## Usage example for `react-leaflet` **v1**
+## Testing
 
+Run the unit tests with `npm run test:unit`, or run the unit and browser tests with `npm run test:all`. The Playwright suite uses Chromium; install it locally with `npx playwright install chromium`.
+
+## Usage example for `react-leaflet` **v4 and v5**
 
 ```javascript
-import { Map, TileLayer } from 'react-leaflet';
+import { useRef } from 'react';
+import { MapContainer, TileLayer } from 'react-leaflet';
 import Dialog from 'react-leaflet-dialog';
-		
-<Map center={[101.483459, 2.938926]} zoom={12}>
-  <TileLayer
-    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-    attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
-  />
 
-  <Dialog ref={(ref) => { this.dialog = ref; }} id="dialog1">
-	<div>Dialog content.</div>
-  </Dialog>
-</Map>
+function Example() {
+  const dialogRef = useRef();
+
+  return (
+    <MapContainer center={[2.938926, 101.483459]} zoom={12}>
+      <TileLayer
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
+      />
+
+      <Dialog ref={dialogRef} id="dialog1">
+        <div>Dialog content.</div>
+      </Dialog>
+    </MapContainer>
+  );
+}
 ```
 
-
-## Usage example for `react-leaflet` **v2**
-
-
-```javascript
-import { Map, TileLayer, withLeaflet } from 'react-leaflet';
-import DialogDefault from 'react-leaflet-dialog';
-
-// wrap `Dialog` component with `withLeaflet` HOC
-const Dialog = withLeaflet(DialogDefault);
-		
-<Map center={[101.483459, 2.938926]} zoom={12}>
-  <TileLayer
-    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-    attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
-  />
-
-  <Dialog ref={(ref) => { this.dialog = ref; }} id="dialog1">
-	<div>Dialog content.</div>
-  </Dialog>
-</Map>
-```
+Dialog children retain access to React context provided by components surrounding `Dialog`.
 
 ## Options
 
@@ -140,14 +128,14 @@ updateDialogContent() {
 
 render() {
   return (
-	<Map center={[101.483459, 2.938926]} zoom={12}>
+	<MapContainer center={[2.938926, 101.483459]} zoom={12}>
 	  <TileLayer
 		url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
 		attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
 	  />
 
 	  <Dialog ref={(ref) => { this.dialog = ref; }} id="dialog1" />
-	</Map>
+	</MapContainer>
   );
 }
 

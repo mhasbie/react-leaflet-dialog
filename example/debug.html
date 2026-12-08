@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Source debug page for react-leaflet-dialog">
+		<title>react-leaflet-dialog source debug</title>
+
+		<script type="importmap">
+		{
+			"imports": {
+				"react": "https://esm.sh/react@19.2.3",
+				"react-dom": "https://esm.sh/react-dom@19.2.3?external=react",
+				"react-dom/client": "https://esm.sh/react-dom@19.2.3/client?external=react",
+				"react-leaflet": "https://esm.sh/react-leaflet@5.0.0?external=react,react-dom,leaflet,@react-leaflet/core",
+				"@react-leaflet/core": "https://esm.sh/@react-leaflet/core@3.0.0?external=react,react-dom,leaflet",
+				"leaflet": "https://esm.sh/leaflet@1.9.4",
+				"leaflet-dialog": "https://esm.sh/leaflet-dialog@1.0.5?external=leaflet"
+			}
+		}
+		</script>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-dialog@1.0.5/Leaflet.Dialog.css">
+		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
+		<style>
+			body {
+				margin: 0;
+				padding: 24px;
+				font-family: Arial, Helvetica, sans-serif;
+				color: #202124;
+			}
+
+			main {
+				max-width: 1200px;
+				margin: 0 auto;
+			}
+
+			.layout {
+				display: grid;
+				grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+				gap: 16px;
+			}
+
+			.panel {
+				border: 1px solid #ccc;
+				border-radius: 4px;
+				padding: 16px;
+			}
+
+			.map {
+				height: min(68vh, 640px);
+				min-height: 380px;
+			}
+
+			.interaction-hint {
+				margin: 8px 0 0;
+				color: #4b5563;
+				font-size: 0.875rem;
+			}
+
+			.leaflet-control-dialog .leaflet-control-dialog-inner .leaflet-control-dialog-grabber,
+			.leaflet-control-dialog .leaflet-control-dialog-inner .leaflet-control-dialog-resizer {
+				box-sizing: border-box;
+				width: 32px;
+				height: 32px;
+				padding: 7px;
+				z-index: 1;
+				color: #333;
+				background: #fff;
+				border: 1px solid #999;
+				border-radius: 4px;
+			}
+
+			.leaflet-control-dialog .leaflet-control-dialog-inner .leaflet-control-dialog-grabber:hover,
+			.leaflet-control-dialog .leaflet-control-dialog-inner .leaflet-control-dialog-resizer:hover {
+				color: #111;
+				background: #f2f4f7;
+			}
+
+			.actions,
+			.form-row {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 8px;
+			}
+
+			.actions {
+				margin-bottom: 12px;
+			}
+
+			.form-row {
+				margin-bottom: 12px;
+			}
+
+			.form-row label {
+				display: flex;
+				flex: 1 1 110px;
+				flex-direction: column;
+				gap: 4px;
+			}
+
+			input,
+			select,
+			button {
+				font: inherit;
+			}
+
+			input[type="number"],
+			select {
+				box-sizing: border-box;
+				width: 100%;
+				padding: 6px;
+			}
+
+			button {
+				padding: 6px 10px;
+				cursor: pointer;
+			}
+
+			button:disabled {
+				cursor: not-allowed;
+			}
+
+			#event-log {
+				max-height: 260px;
+				overflow-y: auto;
+				padding-left: 24px;
+			}
+
+			#event-log li {
+				margin: 6px 0;
+				overflow-wrap: anywhere;
+			}
+
+			#error {
+				color: #b00020;
+				white-space: pre-wrap;
+			}
+
+			@media (max-width: 760px) {
+				body {
+					padding: 16px;
+				}
+
+				.layout {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.28.4/babel.min.js"></script>
+	</head>
+	<body>
+		<main>
+			<h1>react-leaflet-dialog source debug</h1>
+			<p>
+				Loads <code>Dialog.js</code> directly from <code>src/</code>. Serve the repository
+				root over HTTP before opening this page.
+			</p>
+			<div id="root"></div>
+			<pre id="error" role="alert"></pre>
+		</main>
+
+		<script type="text/babel" data-type="module" data-presets="react">
+			import React, { useRef, useState } from 'react';
+			import { createRoot } from 'react-dom/client';
+			import { MapContainer, TileLayer } from 'react-leaflet';
+			import * as LeafletModule from 'leaflet';
+
+			const EVENT_BINDINGS = [
+				['dialog:opened', 'onOpened'],
+				['dialog:closed', 'onClosed'],
+				['dialog:destroyed', 'onDestroyed'],
+				['dialog:locked', 'onLocked'],
+				['dialog:unlocked', 'onUnlocked'],
+				['dialog:frozen', 'onFrozen'],
+				['dialog:unfrozen', 'onUnfrozen'],
+				['dialog:updated', 'onUpdated'],
+				['dialog:resizestart', 'onResizeStart'],
+				['dialog:resizing', 'onResizing'],
+				['dialog:resizeend', 'onResizeEnd'],
+				['dialog:movestart', 'onMoveStart'],
+				['dialog:moving', 'onMoving'],
+				['dialog:moveend', 'onMoveEnd'],
+				['dialog:closehidden', 'onCloseHidden'],
+				['dialog:closeshown', 'onCloseShown'],
+				['dialog:resizehidden', 'onResizeHidden'],
+				['dialog:resizeshown', 'onResizeShown']
+			];
+			const DIALOG_CONTENT = (
+				<div>
+					<h2>Dialog content</h2>
+					<p>This React content is rendered inside the Leaflet dialog.</p>
+				</div>
+			);
+
+			const errorOutput = document.getElementById('error');
+			const leaflet = LeafletModule.default || LeafletModule;
+			window.L = leaflet;
+
+			async function loadDialogSource() {
+				const sourceUrl = new URL('../src/Dialog.js', window.location.href);
+				const response = await fetch(sourceUrl);
+				if (!response.ok) {
+					throw new Error(`Unable to load ${sourceUrl.pathname} (${response.status})`);
+				}
+
+				const source = await response.text();
+				const { code } = Babel.transform(source, {
+					filename: 'src/Dialog.js',
+					presets: [['env', { modules: false }], 'react'],
+					plugins: [{
+						visitor: {
+							ImportDeclaration(path) {
+								if (path.node.source.value.endsWith('.css')) path.remove();
+							}
+						}
+					}],
+					sourceMaps: 'inline'
+				});
+				const blobUrl = URL.createObjectURL(new Blob(
+					[`${code}\n//# sourceURL=src/Dialog.js`],
+					{ type: 'text/javascript' }
+				));
+
+				try {
+					return await import(blobUrl);
+				} finally {
+					URL.revokeObjectURL(blobUrl);
+				}
+			}
+
+			function DebugApp({ Dialog }) {
+				const dialogRef = useRef(null);
+				const [options, setOptions] = useState({
+					position: 'topleft',
+					size: [300, 240],
+					minSize: [100, 100],
+					maxSize: [500, 500],
+					anchor: [250, 250],
+					initOpen: true
+				});
+				const [events, setEvents] = useState([]);
+				const [destroyed, setDestroyed] = useState(false);
+
+				function applyOptions(event) {
+					event.preventDefault();
+					const values = new FormData(event.currentTarget);
+					const pair = (first, second) => [
+						Number(values.get(first)),
+						Number(values.get(second))
+					];
+
+					setOptions({
+						position: values.get('position'),
+						size: pair('width', 'height'),
+						minSize: pair('minWidth', 'minHeight'),
+						maxSize: pair('maxWidth', 'maxHeight'),
+						anchor: pair('anchorX', 'anchorY'),
+						initOpen: values.get('initOpen') === 'on'
+					});
+					setDestroyed(false);
+				}
+
+				function logEvent(name, event) {
+					const detail = {};
+					if (event.latlng) {
+						detail.latlng = { lat: event.latlng.lat, lng: event.latlng.lng };
+					}
+					if (event.size) detail.size = event.size;
+					if (event.anchor) detail.anchor = event.anchor;
+
+					setEvents((current) => [{
+						time: new Date().toLocaleTimeString(),
+						name,
+						detail
+					}, ...current]);
+				}
+
+				const eventHandlers = EVENT_BINDINGS.reduce((handlers, [name, prop]) => {
+					handlers[prop] = (event) => {
+						logEvent(name, event);
+						if (prop === 'onDestroyed') setDestroyed(true);
+					};
+					return handlers;
+				}, {});
+
+				return (
+					<>
+						<div className="layout">
+							<section aria-label="Map">
+								<div className="actions" aria-label="Dialog controls">
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.open()}>Open</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.close()}>Close</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.lock()}>Lock</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.unlock()}>Unlock</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.freeze()}>Freeze</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.unfreeze()}>Unfreeze</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.hideClose()}>Hide close</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.showClose()}>Show close</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.hideResize()}>Hide resize</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.showResize()}>Show resize</button>
+									<button type="button" disabled={destroyed} onClick={() => dialogRef.current?.destroy()}>Destroy</button>
+								</div>
+								<MapContainer
+									center={[2.938926, 101.483459]}
+									zoom={12}
+									className="map"
+								>
+									<TileLayer
+										attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+										url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+									/>
+									<Dialog
+										ref={dialogRef}
+										id="debug-dialog"
+										{...options}
+										{...eventHandlers}
+									>
+										{DIALOG_CONTENT}
+									</Dialog>
+								</MapContainer>
+								<p className="interaction-hint">
+									Drag the four-arrow handle at the dialog's top-left to move it;
+									drag the diagonal handle at the bottom-right to resize it.
+								</p>
+							</section>
+
+							<section className="panel" aria-labelledby="options-heading">
+								<h2 id="options-heading">Dialog options</h2>
+								<form onSubmit={applyOptions}>
+									<div className="form-row">
+										<label>
+											Position
+											<select name="position" defaultValue="topleft">
+												<option value="topleft">Top left</option>
+												<option value="topright">Top right</option>
+												<option value="bottomleft">Bottom left</option>
+												<option value="bottomright">Bottom right</option>
+											</select>
+										</label>
+									</div>
+									<div className="form-row">
+										<label>Width<input name="width" type="number" min="100" defaultValue="300" /></label>
+										<label>Height<input name="height" type="number" min="100" defaultValue="240" /></label>
+									</div>
+									<div className="form-row">
+										<label>Min width<input name="minWidth" type="number" min="1" defaultValue="100" /></label>
+										<label>Min height<input name="minHeight" type="number" min="1" defaultValue="100" /></label>
+									</div>
+									<div className="form-row">
+										<label>Max width<input name="maxWidth" type="number" min="1" defaultValue="500" /></label>
+										<label>Max height<input name="maxHeight" type="number" min="1" defaultValue="500" /></label>
+									</div>
+									<div className="form-row">
+										<label>Anchor X<input name="anchorX" type="number" defaultValue="250" /></label>
+										<label>Anchor Y<input name="anchorY" type="number" defaultValue="250" /></label>
+									</div>
+									<div className="form-row">
+										<label>
+											<span>Open on creation</span>
+											<input name="initOpen" type="checkbox" defaultChecked />
+										</label>
+									</div>
+									<button type="submit">Apply options</button>
+								</form>
+								<p>Applying options recreates the Leaflet dialog.</p>
+							</section>
+						</div>
+
+						<section className="panel" aria-labelledby="events-heading">
+							<div className="actions">
+								<h2 id="events-heading">Event log</h2>
+								<button type="button" onClick={() => setEvents([])}>Clear</button>
+							</div>
+							<ol id="event-log" aria-live="polite">
+								{events.map((entry, index) => (
+									<li key={`${entry.time}-${entry.name}-${index}`}>
+										{entry.time} - {entry.name}: {JSON.stringify(entry.detail)}
+									</li>
+								))}
+							</ol>
+						</section>
+					</>
+				);
+			}
+
+			async function start() {
+				const { default: Dialog } = await loadDialogSource();
+				createRoot(document.getElementById('root')).render(
+					<DebugApp Dialog={Dialog} />
+				);
+			}
+
+			start().catch((error) => {
+				errorOutput.textContent = error.stack || error.message;
+				throw error;
+			});
+		</script>
+	</body>
+</html>
