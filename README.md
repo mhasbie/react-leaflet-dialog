@@ -18,9 +18,9 @@ Compatible with React-Leaflet v4 and v5. React 18 and 19 are supported.
 
 | Version	| Demo	|
 | ---		| ---	|
-| react-leaflet@5.x | [GitHub Pages](https://mhasbie.github.io/react-leaflet-dialog/) and [CodePen](https://codepen.io/m_hasbie/full/NPjJYgQ) |
-| react-leaflet@2.x | [`CodePen`](https://codepen.io/m_hasbie/full/gqxBKr/) |
-| react-leaflet@1.9.1 | [`CodePen`](https://codepen.io/m_hasbie/full/omePOP/) |
+| `react-leaflet@5.x` | [GitHub Pages](https://mhasbie.github.io/react-leaflet-dialog/) and [CodePen](https://codepen.io/m_hasbie/full/NPjJYgQ) |
+| `react-leaflet@2.x` | [`CodePen`](https://codepen.io/m_hasbie/full/gqxBKr/) |
+| `react-leaflet@1.9.1` | [`CodePen`](https://codepen.io/m_hasbie/full/omePOP/) |
 
 
 
