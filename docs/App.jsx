@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MapContainer, TileLayer } from 'react-leaflet';
 
@@ -74,6 +74,12 @@ function App() {
 	const [events, setEvents] = useState([]);
 	const [destroyed, setDestroyed] = useState(false);
 	const controlsDisabled = !Dialog || destroyed;
+	const demoDialogContent = useMemo(() => (
+		<div>
+			<h2>Dialog content</h2>
+			<p>Drag the grabber to move this dialog, or use the resize handle.</p>
+		</div>
+	), []);
 
 	useEffect(() => {
 		let active = true;
@@ -223,10 +229,7 @@ function App() {
 											{...appliedOptions}
 											{...eventHandlers}
 										>
-											<div>
-												<h2>Dialog content</h2>
-												<p>Drag the grabber to move this dialog, or use the resize handle.</p>
-											</div>
+											{demoDialogContent}
 										</Dialog>
 									)}
 								</MapContainer>
