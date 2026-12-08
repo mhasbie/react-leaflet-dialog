@@ -92,6 +92,30 @@ describe('Dialog', () => {
 			.toEqual(map.on.mock.calls.map(([eventName]) => eventName).sort());
 	});
 
+	it('does not let the Leaflet control mutate array options', () => {
+		const options = {
+			size: [320, 240],
+			minSize: [80, 90],
+			maxSize: [420, 430],
+			anchor: [25, 35]
+		};
+		const { rerender } = render(<Dialog {...options} />);
+		const controlOptions = L.control.dialog.mock.calls[0][0];
+
+		Object.keys(options).forEach((key) => {
+			expect(controlOptions[key]).toEqual(options[key]);
+			expect(controlOptions[key]).not.toBe(options[key]);
+		});
+
+		controlOptions.anchor[0] = 100;
+		controlOptions.size[0] = 400;
+		rerender(<Dialog {...options} />);
+
+		expect(options.anchor).toEqual([25, 35]);
+		expect(options.size).toEqual([320, 240]);
+		expect(L.control.dialog).toHaveBeenCalledTimes(1);
+	});
+
 	it('renders empty and multiple children without a single-child invariant', async () => {
 		const { rerender } = render(
 			<Dialog ref={createRef()} id="dialog1" />

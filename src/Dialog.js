@@ -103,10 +103,16 @@ const Dialog = forwardRef(function Dialog(props, ref) {
 	const optionKey = JSON.stringify(options);
 
 	useEffect(() => {
-		const control = L.control.dialog({
+		const controlOptions = {
 			...getDefaultOptions(),
 			...options
+		};
+		['size', 'minSize', 'maxSize', 'anchor'].forEach((key) => {
+			if (Array.isArray(controlOptions[key])) {
+				controlOptions[key] = [...controlOptions[key]];
+			}
 		});
+		const control = L.control.dialog(controlOptions);
 		const container = document.createElement('div');
 		container.id = containerIdRef.current;
 		control.setContent(container);
