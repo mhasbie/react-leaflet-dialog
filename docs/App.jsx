@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MapContainer, TileLayer } from 'react-leaflet';
+import Dialog from '../dist/index.js';
 
 const DEFAULT_OPTIONS = {
 	position: 'topleft',
@@ -65,37 +66,19 @@ function MapWithDialog() {
 
 function App() {
 	const dialogRef = useRef(null);
-	const [Dialog, setDialog] = useState(null);
-	const [dialogLoadError, setDialogLoadError] = useState('');
 	const [options, setOptions] = useState(DEFAULT_OPTIONS);
 	const [appliedOptions, setAppliedOptions] = useState(DEFAULT_OPTIONS);
 	const [dialogKey, setDialogKey] = useState(0);
 	const [dialogContent, setDialogContent] = useState('Content updated through the ref API.');
 	const [events, setEvents] = useState([]);
 	const [destroyed, setDestroyed] = useState(false);
-	const controlsDisabled = !Dialog || destroyed;
+	const controlsDisabled = destroyed;
 	const demoDialogContent = useMemo(() => (
 		<div>
 			<h2>Dialog content</h2>
 			<p>Drag the grabber to move this dialog, or use the resize handle.</p>
 		</div>
 	), []);
-
-	useEffect(() => {
-		let active = true;
-		import('react-leaflet-dialog')
-			.then((module) => {
-				if (active) setDialog(() => module.default);
-			})
-			.catch((error) => {
-				console.error('Failed to load react-leaflet-dialog.', error);
-				if (active) setDialogLoadError(error.message || String(error));
-			});
-
-		return () => {
-			active = false;
-		};
-	}, []);
 
 	const applyOptions = (event) => {
 		event.preventDefault();
@@ -180,13 +163,6 @@ function App() {
 									<i className="fa fa-undo"></i> Reset
 								</button>
 							</div>
-							{dialogLoadError ? (
-								<div className="alert alert-warning" role="alert">
-									Unable to load the dialog component. The react-leaflet-dialog@3.0.0 import is a placeholder until that package version is published. {dialogLoadError}
-								</div>
-							) : !Dialog ? (
-								<div className="alert alert-info" role="status">Loading the dialog component...</div>
-							) : null}
 							<div className="dialog-actions mb-3" aria-label="Dialog controls">
 								<button type="button" className="btn btn-sm btn-primary" disabled={controlsDisabled} onClick={() => dialogRef.current?.open()}>Open</button>
 								<button type="button" className="btn btn-sm btn-primary" disabled={controlsDisabled} onClick={() => dialogRef.current?.close()}>Close</button>
@@ -221,17 +197,15 @@ function App() {
 										attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 										url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
 									/>
-									{Dialog && (
-										<Dialog
-											key={dialogKey}
-											ref={dialogRef}
-											id="docs-dialog"
-											{...appliedOptions}
-											{...eventHandlers}
-										>
-											{demoDialogContent}
-										</Dialog>
-									)}
+									<Dialog
+										key={dialogKey}
+										ref={dialogRef}
+										id="docs-dialog"
+										{...appliedOptions}
+										{...eventHandlers}
+									>
+										{demoDialogContent}
+									</Dialog>
 								</MapContainer>
 							</div>
 							<p className="small text-muted mt-3 mb-0">
@@ -360,12 +334,11 @@ function App() {
 							<h2 className="h4">Installation</h2>
 							<hr />
 							<p>
-								Install the package alongside React, React-Leaflet, and Leaflet. The
-								<code> 3.0.0</code> version is a placeholder until the v3 package is published.
+								Install the package alongside React, React-Leaflet, and Leaflet.
 							</p>
 							<div className="card bg-dark text-white">
 								<div className="card-body">
-									<code className="text-white">npm install react-leaflet-dialog@3.0.0 react-leaflet leaflet react react-dom</code>
+									<code className="text-white">npm install react-leaflet-dialog react-leaflet leaflet react react-dom</code>
 								</div>
 							</div>
 							<p className="small text-muted mt-3 mb-0">

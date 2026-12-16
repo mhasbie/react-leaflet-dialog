@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MapContainer } from 'react-leaflet';
-import Dialog from '../../src/Dialog';
+import Dialog from '../../dist/index.js';
 
 function App() {
 	const dialogRef = useRef(null);
