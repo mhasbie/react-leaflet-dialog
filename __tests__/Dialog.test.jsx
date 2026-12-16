@@ -1,20 +1,26 @@
 import React, { createContext, createRef } from 'react';
-import '@testing-library/react/dont-cleanup-after-each';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import L from 'leaflet';
 import Dialog from '../src/Dialog';
 
-jest.mock('react-leaflet', () => ({
+vi.mock('react-leaflet', () => ({
 	useMap: () => global.__leafletTestMap
 }));
 
-jest.mock('leaflet-dialog', () => ({}));
+vi.mock('leaflet-dialog', () => ({}));
 
-jest.mock('leaflet', () => ({
-	control: {
-		dialog: jest.fn()
-	}
-}));
+vi.mock('leaflet', () => {
+	const leafletMock = {
+		control: {
+			dialog: vi.fn()
+		}
+	};
+	return {
+		...leafletMock,
+		default: leafletMock
+	};
+});
 
 describe('Dialog', () => {
 	let control;
@@ -25,13 +31,13 @@ describe('Dialog', () => {
 		contentHost = document.createElement('div');
 		document.body.appendChild(contentHost);
 		map = {
-			on: jest.fn(),
-			off: jest.fn()
+			on: vi.fn(),
+			off: vi.fn()
 		};
 		global.__leafletTestMap = map;
 
 		control = {
-			setContent: jest.fn(function (content) {
+			setContent: vi.fn(function (content) {
 				if (typeof content === 'string') {
 					contentHost.innerHTML = content;
 				} else {
@@ -42,22 +48,22 @@ describe('Dialog', () => {
 				}
 				return this;
 			}),
-			getElement: jest.fn(() => ({ style: { visibility: '' } })),
-			addTo: jest.fn(function () { return this; }),
-			remove: jest.fn(function () { return this; }),
-			open: jest.fn(function () { return this; }),
-			close: jest.fn(function () { return this; }),
-			destroy: jest.fn(function () { return this; }),
-			setLocation: jest.fn(function () { return this; }),
-			setSize: jest.fn(function () { return this; }),
-			lock: jest.fn(function () { return this; }),
-			unlock: jest.fn(function () { return this; }),
-			freeze: jest.fn(function () { return this; }),
-			unfreeze: jest.fn(function () { return this; }),
-			hideClose: jest.fn(function () { return this; }),
-			showClose: jest.fn(function () { return this; }),
-			hideResize: jest.fn(function () { return this; }),
-			showResize: jest.fn(function () { return this; })
+			getElement: vi.fn(() => ({ style: { visibility: '' } })),
+			addTo: vi.fn(function () { return this; }),
+			remove: vi.fn(function () { return this; }),
+			open: vi.fn(function () { return this; }),
+			close: vi.fn(function () { return this; }),
+			destroy: vi.fn(function () { return this; }),
+			setLocation: vi.fn(function () { return this; }),
+			setSize: vi.fn(function () { return this; }),
+			lock: vi.fn(function () { return this; }),
+			unlock: vi.fn(function () { return this; }),
+			freeze: vi.fn(function () { return this; }),
+			unfreeze: vi.fn(function () { return this; }),
+			hideClose: vi.fn(function () { return this; }),
+			showClose: vi.fn(function () { return this; }),
+			hideResize: vi.fn(function () { return this; }),
+			showResize: vi.fn(function () { return this; })
 		};
 		L.control.dialog.mockReset();
 		L.control.dialog.mockReturnValue(control);
@@ -264,8 +270,8 @@ describe('Dialog', () => {
 	});
 
 	it('uses updated event callbacks without recreating the control', () => {
-		const firstOnOpened = jest.fn();
-		const secondOnOpened = jest.fn();
+		const firstOnOpened = vi.fn();
+		const secondOnOpened = vi.fn();
 		const { rerender } = render(<Dialog onOpened={firstOnOpened} />);
 		const openedHandler = map.on.mock.calls.find(
 			([eventName]) => eventName === 'dialog:opened'
@@ -302,7 +308,7 @@ describe('Dialog', () => {
 			['dialog:resizeshown', 'onResizeShown']
 		];
 		const props = Object.fromEntries(
-			bindings.map(([, propName]) => [propName, jest.fn()])
+			bindings.map(([, propName]) => [propName, vi.fn()])
 		);
 
 		render(<Dialog {...props} />);

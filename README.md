@@ -38,9 +38,13 @@ Include font-awesome css to your project.
 <link href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
 ```
 
+There is no UMD/global build. For browser use without a bundler, load the ESM bundle via an import map or an `+esm` CDN URL, as in the [standalone react-leaflet v5 example](./example/react-leaflet-v5.html).
+
 ## Testing
 
-Run the unit tests with `npm run test:unit`, or run the unit and browser tests with `npm run test:all`. The Playwright suite uses Chromium; install it locally with `npx playwright install chromium`.
+Unit tests run with Vitest and React Testing Library. Run the unit tests with `npm run test:unit`, or run the unit and browser tests with `npm run test:all`. The Playwright suite uses Chromium; install it locally with `npx playwright install chromium`.
+
+Run `npm run build:demo` to regenerate the bundle served by GitHub Pages after changing the demo source.
 
 ## Usage example for `react-leaflet` **v4 and v5**
 
